@@ -50,6 +50,10 @@ public sealed class GoogleCredentialsUtil : IGoogleCredentialsUtil
 
     public ValueTask<ICredential> Get(string fileName, string[] scopes, CancellationToken cancellationToken = default)
     {
+        // Probe with the caller's array. Only store a private copy on a cache miss.
+        if (_credentials.TryGet(new CredentialKey(fileName, scopes), out ICredential? cached))
+            return ValueTask.FromResult(cached!);
+
         string[] scopeSnapshot = [.. scopes];
         var key = new CredentialKey(fileName, scopeSnapshot);
         return _credentials.Get(key, fileName, scopeSnapshot, cancellationToken);
