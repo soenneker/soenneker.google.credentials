@@ -16,6 +16,7 @@ namespace Soenneker.Google.Credentials;
 public sealed class GoogleCredentialsUtil : IGoogleCredentialsUtil
 {
     private readonly SingletonKeyDictionary<CredentialKey, ICredential, string, string[]> _credentials;
+    private static readonly string _resourcesDirectory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "LocalResources"));
     private readonly IFileUtil _fileUtil;
 
     public GoogleCredentialsUtil(IFileUtil fileUtil)
@@ -26,12 +27,12 @@ public sealed class GoogleCredentialsUtil : IGoogleCredentialsUtil
 
     private async ValueTask<ICredential> CreateCredential(CredentialKey _, string fileName, string[] scopes, CancellationToken token)
     {
-        string resourcesDirectory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "LocalResources"));
-        string path = Path.GetFullPath(Path.Combine(resourcesDirectory, fileName));
-        string relativePath = Path.GetRelativePath(resourcesDirectory, path);
+        string path = Path.GetFullPath(Path.Combine(_resourcesDirectory, fileName));
+        string relativePath = Path.GetRelativePath(_resourcesDirectory, path);
 
-        if (Path.IsPathRooted(relativePath) || relativePath == ".." || relativePath.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
-            relativePath.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal))
+        if (Path.IsPathRooted(relativePath) || relativePath == ".." || (relativePath.Length > 2 &&
+            relativePath.StartsWith("..", StringComparison.Ordinal) &&
+            (relativePath[2] == Path.DirectorySeparatorChar || relativePath[2] == Path.AltDirectorySeparatorChar)))
         {
             throw new InvalidOperationException("The credential file must be located beneath the application's LocalResources directory.");
         }

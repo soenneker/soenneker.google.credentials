@@ -40,6 +40,11 @@ internal readonly struct CredentialKey : IEquatable<CredentialKey>
 
     public override int GetHashCode()
     {
+        if (_scopes is { Length: 1 })
+            return HashCode.Combine(_fileName, _scopes[0]);
+        if (_scopes is { Length: 2 })
+            return HashCode.Combine(_fileName, _scopes[0], _scopes[1]);
+
         var hc = new HashCode();
         hc.Add(_fileName, StringComparer.Ordinal);
 
